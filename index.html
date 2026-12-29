@@ -93,11 +93,7 @@ button:disabled{opacity:.45;cursor:default}
     <button id="vGallery" aria-pressed="true">Gallery</button>
     <button id="vBest" aria-pressed="false">Favorites</button>
   </div>
-  <div class="glass" id="sortBtn" role="group" aria-label="Sort photos">
-    <button data-order="newest" aria-pressed="true">Newest</button>
-    <button data-order="oldest" aria-pressed="false">Oldest</button>
-    <button data-order="shuffled" aria-pressed="false">Shuffle</button>
-  </div>
+  
 </nav>
 
 <div id="message" role="status" hidden></div>
@@ -195,7 +191,6 @@ stateRef.onSnapshot(doc => {
   if (loaded) {
     const before = photos.length;
     photos = photos.filter(p => !deletedIds.has(p.public_id));
-    shuffled = shuffled.filter(p => !deletedIds.has(p.public_id));
     for (const id of deletedIds) delete colors[id];
     try { localStorage.setItem(CACHE, JSON.stringify(colors)); } catch {}
     if (photos.length !== before) {
@@ -442,24 +437,18 @@ async function buildMosaic() {
 
 function render() {
   $('count').textContent = `${photos.length} ${photos.length === 1 ? 'memory' : 'memories'}`;
-  if (order === 'shuffled') shuffled = shuffle([...photos]);
   mosaicDirty = true;
   updateMosaic();
   if (!$('gallery').hidden) renderGallery(); else $('gallery').replaceChildren();
 }
 
 /* ---- Gallery Sorting ---- */
-let order = 'newest', shuffled = [], mosaicDirty = false;
+let mosaicDirty = false;
 const time = p => Date.parse(p.created_at) || p.version * 1000;
 
 function galleryList() {
-  let base = viewMode === 'best' ? photos.filter(p => starredIds.has(p.public_id)) : photos;
-  if (order === 'shuffled') return shuffled.filter(p => viewMode !== 'best' || starredIds.has(p.public_id));
-  
-  const recentIds = new Set(recent().map(p => p.public_id));
-  const newOnes = base.filter(p => recentIds.has(p.public_id)).sort((a, b) => time(b) - time(a));
-  const oldOnes = base.filter(p => !recentIds.has(p.public_id)).sort((a, b) => (order === 'newest' ? 1 : -1) * (time(b) - time(a) || b.version - a.version));  
-  return order === 'newest' ? [...newOnes, ...oldOnes] : [...oldOnes, ...newOnes.reverse()];
+  const base = viewMode === 'best' ? photos.filter(p => starredIds.has(p.public_id)) : photos;
+  return [...base].sort((a, b) => (time(a) - time(b)) || (a.version - b.version));
 }
 
 function setOrder(value) {
@@ -523,7 +512,6 @@ function deletePhoto(id) {
   stateRef.set({ deleted: [...deletedIds], starred: [...starredIds] }, { merge: true })
     .catch(e => console.warn('Failed to sync delete:', e));
   photos = photos.filter(p => p.public_id !== id);
-  shuffled = shuffled.filter(p => p.public_id !== id);
   mosaicDirty = true;
   $('mosaic').replaceChildren(cover);
   toast('Photo deleted');
@@ -593,7 +581,6 @@ function setView(mode) {
   const isMosaic = mode === 'mosaic';
   $('mosaic').hidden = !isMosaic;
   $('gallery').hidden = isMosaic;
-  $('sortBtn').hidden = isMosaic;
   $('vMosaic').setAttribute('aria-pressed', mode === 'mosaic');
   $('vGallery').setAttribute('aria-pressed', mode === 'gallery');
   $('vBest').setAttribute('aria-pressed', mode === 'best');
@@ -740,7 +727,6 @@ function toast(text) {
 $('vMosaic').onclick = () => setView('mosaic');
 $('vGallery').onclick = () => setView('gallery');
 $('vBest').onclick = () => setView('best');
-$('sortBtn').onclick = e => { const b = e.target.closest('button'); if (b) setOrder(b.dataset.order); };
 $('mosaic').onclick = e => {
   const t = e.target.closest('.tile');
   if (t?.photo) openBox(photos, photos.indexOf(t.photo));
