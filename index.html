@@ -458,8 +458,7 @@ function galleryList() {
   
   const recentIds = new Set(recent().map(p => p.public_id));
   const newOnes = base.filter(p => recentIds.has(p.public_id)).sort((a, b) => time(b) - time(a));
-  const oldOnes = base.filter(p => !recentIds.has(p.public_id)).sort((a, b) => (order === 'newest' ? -1 : 1) * (time(b) - time(a) || b.version - a.version));
-  
+  const oldOnes = base.filter(p => !recentIds.has(p.public_id)).sort((a, b) => (order === 'newest' ? 1 : -1) * (time(b) - time(a) || b.version - a.version));  
   return order === 'newest' ? [...newOnes, ...oldOnes] : [...oldOnes, ...newOnes.reverse()];
 }
 
