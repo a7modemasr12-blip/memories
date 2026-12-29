@@ -178,6 +178,7 @@ function saveSet(key, set) {
 }
 let starredIds = readSet(STARS_KEY);
 let deletedIds = readSet(DELETED_KEY);
+let frontOrder = [];
 
 // Real-time listener: sync Favorites & Deletions across devices
 stateRef.onSnapshot(doc => {
@@ -185,6 +186,7 @@ stateRef.onSnapshot(doc => {
   const data = doc.data() || {};
   starredIds = new Set(data.starred || []);
   deletedIds = new Set(data.deleted || []);
+  frontOrder = Array.isArray(data.frontOrder) ? data.frontOrder : [];
   saveSet(STARS_KEY, starredIds);
   saveSet(DELETED_KEY, deletedIds);
 
@@ -448,15 +450,15 @@ const time = p => Date.parse(p.created_at) || p.version * 1000;
 
 function galleryList() {
   const base = viewMode === 'best' ? photos.filter(p => starredIds.has(p.public_id)) : photos;
-  return [...base].sort((a, b) => (time(b) - time(a)) || (b.version - a.version));
+  const frontSet = new Set(frontOrder);
+  const byId = new Map(base.map(p => [p.public_id, p]));
+  const pinned = frontOrder.map(id => byId.get(id)).filter(Boolean);
+  const rest = base
+    .filter(p => !frontSet.has(p.public_id))
+    .sort((a, b) => (time(a) - time(b)) || (a.version - b.version));
+  return [...pinned, ...rest];
 }
 
-function setOrder(value) {
-  order = value;
-  if (order === 'shuffled') shuffled = shuffle([...photos]);
-  $('sortBtn').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.order === order));
-  renderGallery();
-}
 
 function updateMosaic() {
   if ($('mosaic').hidden || !mosaicDirty) return;
@@ -509,7 +511,8 @@ function deletePhoto(id) {
   saveSet(DELETED_KEY, deletedIds);
   saveSet(STARS_KEY, starredIds);
   try { localStorage.setItem(CACHE, JSON.stringify(colors)); } catch {}
-  stateRef.set({ deleted: [...deletedIds], starred: [...starredIds] }, { merge: true })
+  frontOrder = frontOrder.filter(x => x !== id);
+  stateRef.set({ deleted: [...deletedIds], starred: [...starredIds], frontOrder }, { merge: true })
     .catch(e => console.warn('Failed to sync delete:', e));
   photos = photos.filter(p => p.public_id !== id);
   mosaicDirty = true;
@@ -696,6 +699,8 @@ async function send() {
     $('status').textContent = `Uploading ${done + 1} of ${batch.length}…`;
     try {
       const r = await uploadOne(item.file, f => $('progress').value = (done + f) / batch.length * 100);
+      frontOrder = [r.public_id, ...frontOrder.filter(id => id !== r.public_id)];
+      stateRef.set({ frontOrder }, { merge: true }).catch(e => console.warn('Failed to sync order:', e));
       recent([{ public_id: r.public_id, version: r.version, format: r.format,
           width: r.width, height: r.height, created_at: r.created_at, at: Date.now() }]);
       URL.revokeObjectURL(item.src);
