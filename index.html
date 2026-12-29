@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ذكرياتنا</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--rose:#ff6b8b;--gold:#e9b8a7;--star:#ffd166;--text:#f6eef0;--muted:#a99ca6;--glass:rgba(255,255,255,.06);--line:rgba(233,184,167,.18);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:radial-gradient(ellipse at 50% -10%,#2a1020,transparent 55%) var(--bg);color:var(--text);font-family:Tajawal,sans-serif;min-height:100vh;padding:0 12px 110px;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+header{text-align:center;padding:36px 0 20px}
+h1{font-family:'Aref Ruqaa',serif;font-size:clamp(2.6rem,9vw,4.5rem);color:var(--gold);line-height:1.4}
+header p{color:var(--muted)}
+#count{display:inline-block;margin-top:12px;padding:4px 16px;border-radius:99px;border:1px solid var(--line);color:var(--rose)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:0 auto 20px}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:99px;backdrop-filter:blur(14px);padding:5px}
+.bar button{padding:7px 18px;border-radius:99px}
+.bar button[aria-pressed=true],.primary{background:var(--rose);color:#230810;font-weight:700}
+#mosaic{position:relative;margin:auto;display:grid;isolation:isolate}
+.tile{position:relative;aspect-ratio:1;transition:transform .25s,box-shadow .25s;overflow:hidden}
+.shimmer{background:linear-gradient(100deg,#15131b 30%,#2b2230 50%,#15131b 70%) 0/300% 100%;animation:shine 1.4s linear infinite}
+@keyframes shine{to{background-position:-300% 0}}
+img{display:block;width:100%;height:100%;object-fit:cover}
+@media(hover:hover){.tile:hover{transform:scale(1.5);z-index:3;box-shadow:0 0 0 1px var(--gold),0 0 22px var(--rose)}}
+#analysis{max-width:320px;margin:0 auto 14px;text-align:center;color:var(--gold)}
+#cover{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.6}
+
+/* ---- Gallery & Favorites ---- */
+#gallery{direction:ltr;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(155px,45%),1fr));gap:10px;max-width:1300px;margin:auto}
+.card{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#15131b}
+.card .open-btn{width:100%;height:100%;display:block;padding:0;overflow:hidden}
+.card .open-btn img{transition:transform .35s cubic-bezier(.22,.61,.36,1)}
+@media(hover:hover){
+  .card:hover{box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 1px var(--line)}
+  .card:hover .open-btn img{transform:scale(1.08)}
+  .card .icon-btn{display:none}
+  .card:hover .icon-btn,.card:focus-within .icon-btn{display:grid}
+  .card.is-starred .star-btn{display:grid}
+}
+.card-actions{position:absolute;top:7px;inset-inline:7px;display:flex;gap:5px;justify-content:flex-end;pointer-events:none;transition:opacity .2s ease;z-index:2}
+.icon-btn{pointer-events:auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,15,.68);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.15);font-size:1rem;transition:transform .18s ease,background .18s ease,color .18s ease}
+.icon-btn:hover{transform:scale(1.12)}
+.star-btn.active{color:var(--star);background:rgba(40,30,10,.82);border-color:rgba(255,209,102,.5)}
+.dl-btn:hover{background:rgba(76,175,80,.85);color:#fff;border-color:rgba(130,220,140,.6)}
+.del-btn:hover{background:rgba(220,53,69,.85);color:#fff;border-color:rgba(255,107,139,.6)}
+
+#message{text-align:center;color:var(--muted);margin:20px auto;max-width:480px;line-height:1.8}
+#message button{margin-top:10px;padding:8px 22px;border-radius:99px}
+#add{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:10;white-space:nowrap;padding:13px 28px;border-radius:99px;box-shadow:0 8px 30px rgba(255,107,139,.45)}
+dialog{margin:auto;color:var(--text);border:1px solid var(--line);background:#15111a;border-radius:22px}
+dialog[open]{animation:pop .3s ease}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+dialog::backdrop{background:rgba(5,4,9,.82);backdrop-filter:blur(12px)}
+#uploader{width:min(94vw,520px);padding:22px}
+#uploader h2{font-weight:700;margin-bottom:14px}
+#drop{display:block;text-align:center;padding:30px 12px;border:2px dashed var(--line);border-radius:16px;cursor:pointer}
+#drop.over{border-color:var(--rose);background:var(--glass)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#drop:focus-within{border-color:var(--rose)}
+#previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px;max-height:35vh;overflow:auto;margin:14px 0}
+#previews button{aspect-ratio:1;border-radius:8px;overflow:hidden;background:#2b2230;font-size:.7rem;word-break:break-all}
+progress{width:100%;accent-color:var(--rose)}
+#status{color:var(--muted);min-height:1.6em;margin:6px 0 12px}
+.actions{display:flex;gap:10px}
+.actions button{flex:1;padding:11px;border-radius:99px;border:1px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+#lightbox{width:100vw;height:100dvh;max-width:none;max-height:none;background:transparent;border:0;border-radius:0;touch-action:pan-y pinch-zoom}
+#lightbox[open]{display:grid;place-items:center}
+#big{max-width:92vw;max-height:82dvh;width:auto;height:auto;border-radius:10px}
+#lightbox button{position:absolute;width:48px;height:48px;border-radius:50%;background:rgba(20,15,25,.7);font-size:1.6rem}
+#close{top:14px;left:14px}
+#prev{left:10px}#next{right:10px}
+#pos{position:absolute;bottom:18px;color:var(--gold)}
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:20;background:#2b1520;border:1px solid var(--rose);padding:10px 22px;border-radius:99px;width:max-content;max-width:90vw}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ذكرياتنا</h1>
+  <p>✨صورنا</p>
+  <span id="count">…</span>
+</header>
+
+<nav class="bar">
+  <div class="glass">
+    <button id="vMosaic" aria-pressed="false">Mosaic</button>
+    <button id="vGallery" aria-pressed="true">Gallery</button>
+    <button id="vBest" aria-pressed="false">Favorites</button>
+  </div>
+  <div class="glass" id="sortBtn" role="group" aria-label="Sort photos">
+    <button data-order="newest" aria-pressed="true">Newest</button>
+    <button data-order="oldest" aria-pressed="false">Oldest</button>
+    <button data-order="shuffled" aria-pressed="false">Shuffle</button>
+  </div>
+</nav>
+
+<div id="message" role="status" hidden></div>
+<main>
+  <div id="analysis" role="status" hidden><span></span><progress max="1" value="0"></progress></div>
+  <div id="mosaic" hidden></div>
+  <div id="gallery"></div>
+</main>
+
+<button id="add" class="primary">+ Add New Memory</button>
+
+<dialog id="uploader" aria-labelledby="upTitle">
+  <h2 id="upTitle">New Memory 💞</h2>
+  <label id="drop">Drag &amp; drop photos here or click to browse<input type="file" id="file" accept="image/*" multiple></label>
+  <div id="previews"></div>
+  <progress id="progress" max="100" value="0" hidden></progress>
+  <p id="status" role="status"></p>
+  <div class="actions">
+    <button id="send" class="primary" disabled>Upload Photos</button>
+    <button id="cancel">Close</button>
+  </div>
+</dialog>
+
+<dialog id="lightbox" aria-label="Photo viewer">
+  <img id="big" alt="">
+  <button id="close" aria-label="Close">×</button>
+  <button id="prev" dir="ltr" aria-label="Previous">‹</button>
+  <button id="next" dir="ltr" aria-label="Next">›</button>
+  <span id="pos" dir="ltr"></span>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* ========= الإعدادات / CONFIG ========= */
+const CONFIG = {
+  cloud: 'b17dl7vh',
+  preset: 'memories',
+  tag: 'memories',
+  cover: 'main.jpg',     // Main cover image next to index.html
+  opacity: 60,           // Cover image opacity (fixed)
+  cols: 90,              // Grid density (fixed)
+  topK: 5,               // Random pick from closest K tiles per cell
+  tolerance: 35,         // Max color distance after top 3 candidates
+  nearPenalty: 80,       // Penalty for repeating nearby tiles
+  usePenalty: 1.5,       // Penalty per previous use (for even spread)
+  timeout: 15000         // Fetch timeout (ms)
+};
+
+const $ = id => document.getElementById(id);
+const BASE = `https://res.cloudinary.com/${CONFIG.cloud}/image`;
+const RECENT = 'recentMemories';
+const STARS_KEY = 'starredMemories';
+const DELETED_KEY = 'deletedMemories';
+
+let photos = [], viewing = [], current = 0, queue = [], busy = false, coverRatio = 0.8, loaded = false;
+let viewMode = 'gallery'; // mosaic | gallery | best
+
+function readSet(key) {
+  try { return new Set(JSON.parse(localStorage.getItem(key)) || []); }
+  catch { return new Set(); }
+}
+function saveSet(key, set) {
+  try { localStorage.setItem(key, JSON.stringify([...set])); } catch {}
+}
+const starredIds = readSet(STARS_KEY);
+const deletedIds = readSet(DELETED_KEY);
+
+const url = (p, t) => `${BASE}/upload/${t}/v${p.version}/` +
+  p.public_id.split('/').map(encodeURIComponent).join('/') + `.${p.format}`;
+
+function shuffle(a) {                       // Fisher–Yates
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ---- Recently uploaded photos: appear instantly despite list caching ---- */
+function recent(add = []) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(RECENT)) || []; } catch {}
+  list = list.concat(add).filter(p => Date.now() - p.at < 3600000);
+  try { localStorage.setItem(RECENT, JSON.stringify(list)); } catch {}
+  return list;
+}
+
+/* ---- Loading ---- */
+async function load() {
+  showMessage('');
+  if (!photos.length) {
+    skeleton();
+    $('gallery').replaceChildren(...Array.from({ length: 12 }, () => {
+      const b = document.createElement('div');
+      b.className = 'card shimmer';
+      return b;
+    }));
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), CONFIG.timeout);
+  let remote = [], error = '';
+  try {
+    const res = await fetch(`${BASE}/list/${CONFIG.tag}.json?t=${Date.now()}`, { signal: ctrl.signal });
+    if (res.ok) remote = (await res.json()).resources;
+    else if (res.status === 401) error = 'Image list is restricted. Enable Resource list in your Cloudinary security settings.';
+    else if (res.status !== 404) error = `Failed to load photos (error ${res.status}).`;
+  } catch {
+    error = 'Network is slow or offline. Check your connection and try again.';
+  }
+  clearTimeout(timer);
+
+  loaded = true;
+  const map = new Map([...(error ? photos : []), ...recent(), ...remote].map(p => [p.public_id, p]));
+  photos = shuffle([...map.values()].filter(p => !deletedIds.has(p.public_id)));
+  render();
+  if (error) showMessage(error, true);
+  else if (!photos.length) showMessage('No memories yet. Tap "Add New Memory" to start your story 💗');
+}
+
+function showMessage(text, retry) {
+  const box = $('message');
+  box.hidden = !text;
+  box.textContent = text;
+  if (retry) {
+    const b = document.createElement('button');
+    b.className = 'primary';
+    b.textContent = 'Retry';
+    b.onclick = load;
+    box.append(document.createElement('br'), b);
+  }
+}
+
+/* ---- Color Analysis ---- */
+const CACHE = 'tileRGB';
+let colors = {};
+try { colors = JSON.parse(localStorage.getItem(CACHE)) || {}; } catch {}
+const pending = new Map();
+let generation = 0, coverReady = false;
+
+function canvas2d(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c.getContext('2d', { willReadFrequently: true });
+}
+
+function analyzeTile(p) {
+  const id = p.public_id;
+  if (colors[id]) return Promise.resolve();
+  if (!pending.has(id)) pending.set(id, new Promise(done => {
+    const img = new Image();
+    const finish = () => { clearTimeout(timer); pending.delete(id); done(); };
+    const timer = setTimeout(finish, 12000);
+    img.crossOrigin = 'anonymous';
+    img.onerror = finish;
+    img.onload = () => {
+      try {
+        const ctx = canvas2d(24, 24);
+        ctx.fillStyle = '#0a0a0f';
+        ctx.fillRect(0, 0, 24, 24);
+        ctx.drawImage(img, 0, 0, 24, 24);
+        const d = ctx.getImageData(0, 0, 24, 24).data, sum = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4)
+          for (let c = 0; c < 3; c++) sum[c] += d[i + c];
+        colors[id] = sum.map(v => Math.round(v / 576));
+      } catch (e) { console.warn('Color analysis failed', id, e); }
+      finish();
+    };
+    img.src = url(p, 'c_fill,w_24,h_24,q_auto,f_auto');
+  }));
+  return pending.get(id);
+}
+
+async function analyzeAll(list, run) {
+  const todo = list.filter(p => !colors[p.public_id]);
+  if (!todo.length) return;
+  const box = $('analysis'), bar = box.querySelector('progress');
+  let next = 0, done = 0;
+  const report = () => {
+    box.querySelector('span').textContent = `Analyzing colors… ${done} / ${todo.length}`;
+    bar.value = done / todo.length;
+  };
+  box.hidden = false;
+  report();
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < todo.length && run === generation) {
+      await analyzeTile(todo[next++]);
+      done++;
+      if (run === generation) report();
+    }
+  }));
+  try { localStorage.setItem(CACHE, JSON.stringify(colors)); } catch {}
+}
+
+function sampleCover(cols, rows) {
+  const W = cover.naturalWidth, H = cover.naturalHeight, ratio = cols / rows;
+  const sw = Math.min(W, H * ratio), sh = Math.min(H, W / ratio);
+  const ctx = canvas2d(cols, rows);
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, cols, rows);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cover, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, cols, rows);
+  return ctx.getImageData(0, 0, cols, rows).data;
+}
+
+function matchTiles(target, list, cols, rows) {
+  const rgb = list.map(p => colors[p.public_id]);
+  const grid = new Int32Array(cols * rows).fill(-1);
+  const uses = new Array(list.length).fill(0);
+  for (const cell of shuffle([...grid.keys()])) {
+    const x = cell % cols, y = Math.floor(cell / cols), near = new Map();
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        const k = grid[ny * cols + nx];
+        if (k < 0) continue;
+        const ring = Math.max(Math.abs(dx), Math.abs(dy));
+        near.set(k, (near.get(k) || 0) + CONFIG.nearPenalty / ring);
+      }
+    const best = [];
+    for (let k = 0; k < rgb.length; k++) {
+      const c = rgb[k];
+      const score = Math.hypot(c[0] - target[cell * 4], c[1] - target[cell * 4 + 1], c[2] - target[cell * 4 + 2])
+        + (near.get(k) || 0) + uses[k] * CONFIG.usePenalty;
+      if (best.length === CONFIG.topK && score >= best[best.length - 1].score) continue;
+      const at = best.findIndex(b => score < b.score);
+      best.splice(at < 0 ? best.length : at, 0, { k, score });
+      if (best.length > CONFIG.topK) best.pop();
+    }
+    const pool = best.filter((b, i) => i < 3 || b.score - best[0].score <= CONFIG.tolerance);
+    const pick = pool[Math.floor(Math.random() * pool.length)].k;
+    grid[cell] = pick;
+    uses[pick]++;
+  }
+  return Array.from(grid, k => list[k]);
+}
+
+/* ---- Rendering ---- */
+function setGrid(cols, rows) {
+  const m = $('mosaic');
+  m.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
+  m.style.maxWidth = `min(1100px, max(360px, ${80 * cols / rows}vh))`;
+}
+
+function paint(cells, cols, rows) {
+  setGrid(cols, rows);
+  const tiles = cells.map(p => {
+    const b = document.createElement('button');
+    b.className = 'tile';
+    b.tabIndex = -1;
+    b.photo = p;
+    const img = new Image();
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = '';
+    img.src = url(p, 'c_fill,w_100,h_100,q_auto,f_auto');
+    b.append(img);
+    return b;
+  });
+  cover.hidden = !coverReady || !cells.length;
+  $('mosaic').replaceChildren(cover, ...tiles);
+}
+
+function skeleton() {
+  setGrid(12, 15);
+  $('mosaic').replaceChildren(cover, ...Array.from({ length: 180 }, () => {
+    const d = document.createElement('div');
+    d.className = 'tile shimmer';
+    return d;
+  }));
+  cover.hidden = true;
+}
+
+async function buildMosaic() {
+  const run = ++generation;
+  const list = photos.filter(p => !deletedIds.has(p.public_id));
+  const cols = CONFIG.cols, rows = Math.max(1, Math.round(cols / coverRatio));
+  $('analysis').hidden = true;
+  if (!list.length) return paint([], cols, rows);
+
+  const bag = [];
+  while (bag.length < cols * rows) bag.push(...shuffle([...list]));
+  const fallback = bag.slice(0, cols * rows);
+  if (!coverReady) return paint(fallback, cols, rows);
+
+  try {
+    const target = sampleCover(cols, rows);
+    await analyzeAll(list, run);
+    if (run !== generation) return;
+    const usable = list.filter(p => colors[p.public_id]);
+    if (!usable.length) throw new Error('no tile colors');
+    paint(matchTiles(target, usable, cols, rows), cols, rows);
+  } catch (e) {
+    if (run !== generation) return;
+    console.warn(e);
+    paint(fallback, cols, rows);
+    toast('Color matching failed, showing random order.');
+  }
+  $('analysis').hidden = true;
+}
+
+function render() {
+  $('count').textContent = `${photos.length} ${photos.length === 1 ? 'memory' : 'memories'}`;
+  if (order === 'shuffled') shuffled = shuffle([...photos]);
+  mosaicDirty = true;
+  updateMosaic();
+  if (!$('gallery').hidden) renderGallery(); else $('gallery').replaceChildren();
+}
+
+/* ---- Gallery Sorting ---- */
+let order = 'newest', shuffled = [], mosaicDirty = false;
+const time = p => Date.parse(p.created_at) || p.version * 1000;
+
+function galleryList() {
+  let base = viewMode === 'best' ? photos.filter(p => starredIds.has(p.public_id)) : photos;
+  if (order === 'shuffled') return shuffled.filter(p => viewMode !== 'best' || starredIds.has(p.public_id));
+  
+  const recentIds = new Set(recent().map(p => p.public_id));
+  const newOnes = base.filter(p => recentIds.has(p.public_id)).sort((a, b) => time(b) - time(a));
+  const oldOnes = base.filter(p => !recentIds.has(p.public_id)).sort((a, b) => (order === 'newest' ? -1 : 1) * (time(b) - time(a) || b.version - a.version));
+  
+  return order === 'newest' ? [...newOnes, ...oldOnes] : [...oldOnes, ...newOnes.reverse()];
+}
+
+function setOrder(value) {
+  order = value;
+  if (order === 'shuffled') shuffled = shuffle([...photos]);
+  $('sortBtn').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.order === order));
+  renderGallery();
+}
+
+function updateMosaic() {
+  if ($('mosaic').hidden || !mosaicDirty) return;
+  mosaicDirty = false;
+  buildMosaic();
+}
+
+/* ---- Star, Download & Delete ---- */
+function toggleStar(id) {
+  if (starredIds.has(id)) {
+    starredIds.delete(id);
+    toast('Removed from Favorites');
+  } else {
+    starredIds.add(id);
+    toast('Added to Favorites ★');
+  }
+  saveSet(STARS_KEY, starredIds);
+  renderGallery();
+}
+
+async function downloadPhoto(p) {
+  toast('Preparing download…');
+  try {
+    const res = await fetch(url(p, 'q_auto,f_auto'));
+    if (!res.ok) throw new Error('fetch failed');
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `memory_${p.public_id.split('/').pop()}.${p.format || 'jpg'}`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch {
+    const a = document.createElement('a');
+    a.href = url(p, 'fl_attachment');
+    a.download = '';
+    a.target = '_blank';
+    a.click();
+  }
+}
+
+function deletePhoto(id) {
+  if (!confirm('Are you sure you want to delete this photo from the site?')) return;
+  deletedIds.add(id);
+  starredIds.delete(id);
+  delete colors[id];
+  saveSet(DELETED_KEY, deletedIds);
+  saveSet(STARS_KEY, starredIds);
+  try { localStorage.setItem(CACHE, JSON.stringify(colors)); } catch {}
+  photos = photos.filter(p => p.public_id !== id);
+  shuffled = shuffled.filter(p => p.public_id !== id);
+  mosaicDirty = true;
+  $('mosaic').replaceChildren(cover);
+  toast('Photo deleted');
+  render();
+}
+
+function renderGallery() {
+  const list = galleryList();
+  if (viewMode === 'best' && !list.length) {
+    showMessage('No favorites yet. Tap the star icon ★ on any photo to add it here.');
+    $('gallery').replaceChildren();
+    return;
+  }
+  if (loaded && photos.length) showMessage('');
+
+  $('gallery').replaceChildren(...list.map((p, i) => {
+    const isStar = starredIds.has(p.public_id);
+    const card = document.createElement('div');
+    card.className = 'card shimmer' + (isStar ? ' is-starred' : '');
+
+    const openBtn = document.createElement('button');
+    openBtn.className = 'open-btn';
+    openBtn.setAttribute('aria-label', `Memory ${i + 1}`);
+    openBtn.onclick = () => openBox(list, i);
+
+    const img = new Image();
+    img.loading = 'lazy';
+    img.alt = '';
+    img.width = p.width || 500;
+    img.height = p.height || 500;
+    img.onload = img.onerror = () => card.classList.remove('shimmer');
+    img.src = url(p, 'c_limit,w_500,q_auto,f_auto');
+    openBtn.append(img);
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const starBtn = document.createElement('button');
+    starBtn.className = 'icon-btn star-btn' + (isStar ? ' active' : '');
+    starBtn.title = isStar ? 'Remove from Favorites' : 'Add to Favorites';
+    starBtn.setAttribute('aria-label', starBtn.title);
+    starBtn.textContent = isStar ? '★' : '☆';
+    starBtn.onclick = e => { e.stopPropagation(); toggleStar(p.public_id); };
+
+    const dlBtn = document.createElement('button');
+    dlBtn.className = 'icon-btn dl-btn';
+    dlBtn.title = 'Download photo';
+    dlBtn.setAttribute('aria-label', 'Download photo');
+    dlBtn.textContent = '⬇';
+    dlBtn.onclick = e => { e.stopPropagation(); downloadPhoto(p); };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'icon-btn del-btn';
+    delBtn.title = 'Delete photo';
+    delBtn.setAttribute('aria-label', 'Delete photo');
+    delBtn.textContent = '🗑';
+    delBtn.onclick = e => { e.stopPropagation(); deletePhoto(p.public_id); };
+
+    actions.append(starBtn, dlBtn, delBtn);
+    card.append(openBtn, actions);
+    return card;
+  }));
+}
+
+function setView(mode) {
+  viewMode = mode; // 'mosaic' | 'gallery' | 'best'
+  const isMosaic = mode === 'mosaic';
+  $('mosaic').hidden = !isMosaic;
+  $('gallery').hidden = isMosaic;
+  $('sortBtn').hidden = isMosaic;
+  $('vMosaic').setAttribute('aria-pressed', mode === 'mosaic');
+  $('vGallery').setAttribute('aria-pressed', mode === 'gallery');
+  $('vBest').setAttribute('aria-pressed', mode === 'best');
+  if (isMosaic) {
+    if (loaded && photos.length) showMessage('');
+    updateMosaic();
+  } else {
+    renderGallery();
+  }
+}
+
+/* ---- Cover Image ---- */
+const cover = new Image();
+cover.id = 'cover';
+cover.alt = '';
+cover.hidden = true;
+$('mosaic').append(cover);
+cover.onload = () => {
+  coverReady = true;
+  coverRatio = cover.naturalWidth / cover.naturalHeight;
+  loaded ? render() : skeleton();
+};
+cover.onerror = () => toast(`Could not load ${CONFIG.cover}. Mosaic will show without it.`);
+
+cover.style.opacity = CONFIG.opacity / 100;
+
+/* ---- Lightbox ---- */
+function show(i) {
+  current = (i + viewing.length) % viewing.length;
+  const big = $('big'), p = viewing[current];
+  big.src = url(p, 'q_auto,f_auto');
+  $('pos').textContent = `${current + 1} / ${viewing.length}`;
+  [1, -1].forEach(d => {
+    new Image().src = url(viewing[(current + d + viewing.length) % viewing.length], 'q_auto,f_auto');
+  });
+  big.animate?.([{ opacity: 0 }, { opacity: 1 }], 250);
+}
+function openBox(list, i) { viewing = list; $('lightbox').showModal(); show(i); }
+
+$('next').onclick = () => show(current + 1);
+$('prev').onclick = () => show(current - 1);
+$('close').onclick = () => $('lightbox').close();
+$('lightbox').onclick = e => { if (e.target === $('lightbox')) $('lightbox').close(); };
+addEventListener('keydown', e => {
+  if (!$('lightbox').open) return;
+  if (e.key === 'ArrowRight') show(current + 1);
+  if (e.key === 'ArrowLeft') show(current - 1);
+});
+let sx = null, sy = 0;
+$('lightbox').addEventListener('touchstart', e => {
+  sx = e.touches.length === 1 ? e.touches[0].clientX : null;
+  sy = e.touches[0].clientY;
+}, { passive: true });
+$('lightbox').addEventListener('touchend', e => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+/* ---- Upload ---- */
+function drawQueue() {
+  $('previews').replaceChildren(...queue.map((q, i) => {
+    const b = document.createElement('button');
+    b.title = 'Remove';
+    b.setAttribute('aria-label', `Remove ${q.file.name}`);
+    const img = new Image();
+    img.src = q.src;
+    img.alt = q.file.name;
+    b.append(img);
+    b.disabled = busy;
+    b.onclick = () => { URL.revokeObjectURL(q.src); queue.splice(i, 1); drawQueue(); };
+    return b;
+  }));
+  $('send').disabled = busy || !queue.length;
+  if (!busy) $('status').textContent = queue.length ? `Selected photos: ${queue.length}` : '';
+}
+
+function addFiles(files) {
+  if (busy) return;
+  for (const file of files)
+    if (file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name))
+      queue.push({ file, src: URL.createObjectURL(file) });
+  drawQueue();
+}
+
+function uploadOne(file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const data = new FormData();
+    data.append('file', file);
+    data.append('upload_preset', CONFIG.preset);
+    data.append('tags', CONFIG.tag);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${CONFIG.cloud}/image/upload`);
+    xhr.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => {
+      let r = {};
+      try { r = JSON.parse(xhr.responseText); } catch {}
+      xhr.status === 200 ? resolve(r) : reject(new Error(r.error?.message || xhr.status));
+    };
+    xhr.onerror = () => reject(new Error('Connection lost'));
+    xhr.send(data);
+  });
+}
+
+async function send() {
+  busy = true;
+  drawQueue();
+  $('progress').hidden = false;
+  $('progress').value = 0;
+  const batch = [...queue], failed = [];
+  let done = 0, lastError = '';
+  for (const item of batch) {
+    $('status').textContent = `Uploading ${done + 1} of ${batch.length}…`;
+    try {
+      const r = await uploadOne(item.file, f => $('progress').value = (done + f) / batch.length * 100);
+      recent([{ public_id: r.public_id, version: r.version, format: r.format,
+          width: r.width, height: r.height, created_at: r.created_at, at: Date.now() }]);
+      URL.revokeObjectURL(item.src);
+    } catch (e) {
+      failed.push(item);
+      lastError = e.message;
+    }
+    done++;
+  }
+  busy = false;
+  queue = failed;
+  $('progress').hidden = true;
+  drawQueue();
+  const ok = batch.length - failed.length;
+  if (failed.length) $('status').textContent = `Failed to upload ${failed.length} (${lastError}). Tap "Upload Photos" to retry.`;
+  else $('uploader').close();
+  if (ok) { toast(`Uploaded ${ok} ${ok === 1 ? 'photo' : 'photos'} 💗`); load(); }
+}
+
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.hidden = true, 4000);
+}
+
+/* ---- Events ---- */
+$('vMosaic').onclick = () => setView('mosaic');
+$('vGallery').onclick = () => setView('gallery');
+$('vBest').onclick = () => setView('best');
+$('sortBtn').onclick = e => { const b = e.target.closest('button'); if (b) setOrder(b.dataset.order); };
+$('mosaic').onclick = e => {
+  const t = e.target.closest('.tile');
+  if (t?.photo) openBox(photos, photos.indexOf(t.photo));
+};
+$('add').onclick = () => $('uploader').showModal();
+$('cancel').onclick = () => $('uploader').close();
+$('send').onclick = send;
+$('file').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.toggle('over', $('drop').contains(e.target)); });
+addEventListener('drop', e => {
+  e.preventDefault();
+  $('drop').classList.remove('over');
+  if ($('uploader').open) addFiles(e.dataTransfer.files);
+});
+addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
+
+setView('gallery');
+load();
+cover.src = CONFIG.cover;
+</script>
+</body>
+</html>
