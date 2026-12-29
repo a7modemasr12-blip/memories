@@ -83,7 +83,7 @@ button:disabled{opacity:.45;cursor:default}
 <body>
 <header>
   <h1>ذكرياتنا</h1>
-  <p>✨صورنا</p>
+  <p>صورنا✨</p>
   <span id="count">…</span>
 </header>
 
@@ -131,6 +131,10 @@ button:disabled{opacity:.45;cursor:default}
 
 <div id="toast" role="status" hidden></div>
 
+<!-- Firebase SDK (Compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
 <script>
 /* ========= الإعدادات / CONFIG ========= */
 const CONFIG = {
@@ -146,6 +150,19 @@ const CONFIG = {
   usePenalty: 1.5,       // Penalty per previous use (for even spread)
   timeout: 15000         // Fetch timeout (ms)
 };
+
+/* ========= Firebase Sync ========= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBRr57pYot1qQmjUW_HXh3fQz3NfsnBON4",
+  authDomain: "memories-7e409.firebaseapp.com",
+  projectId: "memories-7e409",
+  storageBucket: "memories-7e409.firebasestorage.app",
+  messagingSenderId: "585650308217",
+  appId: "1:585650308217:web:21d4ca4eb658ff097640a8"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const stateRef = db.collection('memories').doc('state');
 
 const $ = id => document.getElementById(id);
 const BASE = `https://res.cloudinary.com/${CONFIG.cloud}/image`;
@@ -163,8 +180,31 @@ function readSet(key) {
 function saveSet(key, set) {
   try { localStorage.setItem(key, JSON.stringify([...set])); } catch {}
 }
-const starredIds = readSet(STARS_KEY);
-const deletedIds = readSet(DELETED_KEY);
+let starredIds = readSet(STARS_KEY);
+let deletedIds = readSet(DELETED_KEY);
+
+// Real-time listener: sync Favorites & Deletions across devices
+stateRef.onSnapshot(doc => {
+  if (!doc.exists) return;
+  const data = doc.data() || {};
+  starredIds = new Set(data.starred || []);
+  deletedIds = new Set(data.deleted || []);
+  saveSet(STARS_KEY, starredIds);
+  saveSet(DELETED_KEY, deletedIds);
+
+  if (loaded) {
+    const before = photos.length;
+    photos = photos.filter(p => !deletedIds.has(p.public_id));
+    shuffled = shuffled.filter(p => !deletedIds.has(p.public_id));
+    for (const id of deletedIds) delete colors[id];
+    try { localStorage.setItem(CACHE, JSON.stringify(colors)); } catch {}
+    if (photos.length !== before) {
+      mosaicDirty = true;
+      $('mosaic').replaceChildren(cover);
+    }
+    render();
+  }
+}, err => console.warn('Firestore sync error:', err));
 
 const url = (p, t) => `${BASE}/upload/${t}/v${p.version}/` +
   p.public_id.split('/').map(encodeURIComponent).join('/') + `.${p.format}`;
@@ -436,7 +476,7 @@ function updateMosaic() {
   buildMosaic();
 }
 
-/* ---- Star, Download & Delete ---- */
+/* ---- Star, Download & Delete (Synced with Firestore) ---- */
 function toggleStar(id) {
   if (starredIds.has(id)) {
     starredIds.delete(id);
@@ -446,6 +486,8 @@ function toggleStar(id) {
     toast('Added to Favorites ★');
   }
   saveSet(STARS_KEY, starredIds);
+  stateRef.set({ starred: [...starredIds] }, { merge: true })
+    .catch(e => console.warn('Failed to sync star:', e));
   renderGallery();
 }
 
@@ -479,6 +521,8 @@ function deletePhoto(id) {
   saveSet(DELETED_KEY, deletedIds);
   saveSet(STARS_KEY, starredIds);
   try { localStorage.setItem(CACHE, JSON.stringify(colors)); } catch {}
+  stateRef.set({ deleted: [...deletedIds], starred: [...starredIds] }, { merge: true })
+    .catch(e => console.warn('Failed to sync delete:', e));
   photos = photos.filter(p => p.public_id !== id);
   shuffled = shuffled.filter(p => p.public_id !== id);
   mosaicDirty = true;
