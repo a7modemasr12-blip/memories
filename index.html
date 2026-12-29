@@ -448,7 +448,7 @@ const time = p => Date.parse(p.created_at) || p.version * 1000;
 
 function galleryList() {
   const base = viewMode === 'best' ? photos.filter(p => starredIds.has(p.public_id)) : photos;
-  return [...base].sort((a, b) => (time(a) - time(b)) || (a.version - b.version));
+  return [...base].sort((a, b) => (time(b) - time(a)) || (b.version - a.version));
 }
 
 function setOrder(value) {
